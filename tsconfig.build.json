@@ -1,5 +1,10 @@
 {
   "extends": "./config/tsconfig.base",
+  "compilerOptions": {
+    "module": "node16",
+    "moduleResolution": "node16",
+    "esModuleInterop": false
+  },
   "exclude": [
     "node_modules/**",
     "src/**/__tests__/*",

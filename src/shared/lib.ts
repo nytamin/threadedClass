@@ -56,10 +56,8 @@ export function loadModule (modulePath: string): Promise<any> {
 			code !== 'ERR_REQUIRE_ASYNC_MODULE' // The ES module uses top-level await
 		) throw e
 
-		// Typescript would compile a normal import() into a require(), so it has to be hidden:
-		// tslint:disable-next-line:no-function-constructor-with-string-args
-		const dynamicImport = new Function('url', 'return import(url)')
-		return dynamicImport(pathToFileURL(modulePath).href)
+		// Note: this relies on "module": "node16" in tsconfig.build.json, otherwise Typescript compiles it into a require()
+		return import(pathToFileURL(modulePath).href)
 	}
 }
 /**
