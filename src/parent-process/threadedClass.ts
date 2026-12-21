@@ -3,7 +3,8 @@ import * as callsites from 'callsites'
 import {
 	isBrowser,
 	browserSupportsWebWorkers,
-	combineErrorStacks
+	combineErrorStacks,
+	toFilePath
 } from '../shared/lib'
 import {
 	InitProps,
@@ -31,7 +32,7 @@ type CtorArgs<CtorT extends new (...args: any) => any> = CtorT extends new (
 
 /**
  * Returns an asynchronous version of the provided class
- * @param orgModule Path to imported module (this is what is in the require('XX') function, or import {class} from 'XX'} )
+ * @param orgModule Path to imported module (this is what is in the require('XX') function, or import {class} from 'XX'} ). Can also be a file:// URL
  * @param orgExport Name of export in module
  * @param constructorArgs An array of arguments to be fed into the class constructor
  */
@@ -262,11 +263,11 @@ export function threadedClass<T, TCtor extends new (...args: any) => T> (
 				}
 
 				let absPathToModule = orgModule.match(/^\./)
-					? path.resolve(parentCallPath, '../', orgModule)
-					: orgModule
+					? path.resolve(toFilePath(parentCallPath), '../', orgModule)
+					: toFilePath(orgModule)
 				pathToModule = require.resolve(absPathToModule)
 
-				pathToWorker = thisCallPath
+				pathToWorker = toFilePath(thisCallPath)
 					.replace(/parent-process/, 'child-process')
 					.replace(
 						/threadedClass(\.[tj]s)$/,

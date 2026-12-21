@@ -9,6 +9,7 @@ import {
 	getErrorStack,
 	isBrowser,
 	isRunning,
+	loadModule,
 	nodeSupportsWorkerThreads,
 	stripStack
 } from '../shared/lib'
@@ -332,7 +333,7 @@ export abstract class Worker {
 					return moduleClass
 				})
 			} else {
-				pModuleClass = Promise.resolve(require(msg.modulePath)).then(
+				pModuleClass = loadModule(msg.modulePath).then(
 					(module) => {
 						return module[msg.exportName]
 					}

@@ -1,3 +1,5 @@
+import { fileURLToPath, pathToFileURL } from 'url'
+
 /**
  * Returns true if running in th browser (if not, then we're in NodeJS)
  */
@@ -31,6 +33,33 @@ export function getWorkerThreads (): typeof import('worker_threads') | null {
 		return workerThreads
 	} catch (e) {
 		return null
+	}
+}
+/**
+ * Converts file:// URLs into a normal file path. Anything else is returned as is.
+ * (Inside of ES modules, both import.meta.url and the file names in stack traces are URLs)
+ */
+export function toFilePath (pathOrUrl: string): string {
+	return pathOrUrl.startsWith('file://') ? fileURLToPath(pathOrUrl) : pathOrUrl
+}
+/**
+ * Load a module using require(), or import() if it is an ES module which can't be loaded with require().
+ * @param modulePath Absolute path to the module
+ */
+export function loadModule (modulePath: string): Promise<any> {
+	try {
+		return Promise.resolve(require(modulePath))
+	} catch (e) {
+		const code = (e as NodeJS.ErrnoException).code
+		if (
+			code !== 'ERR_REQUIRE_ESM' && // Node.js version without support for require() of ES modules
+			code !== 'ERR_REQUIRE_ASYNC_MODULE' // The ES module uses top-level await
+		) throw e
+
+		// Typescript would compile a normal import() into a require(), so it has to be hidden:
+		// tslint:disable-next-line:no-function-constructor-with-string-args
+		const dynamicImport = new Function('url', 'return import(url)')
+		return dynamicImport(pathToFileURL(modulePath).href)
 	}
 }
 /**
