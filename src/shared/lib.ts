@@ -56,8 +56,9 @@ export function loadModule (modulePath: string): Promise<any> {
 			code !== 'ERR_REQUIRE_ASYNC_MODULE' // The ES module uses top-level await
 		) throw e
 
-		// Note: this relies on "module": "node16" in tsconfig.build.json, otherwise Typescript compiles it into a require()
-		return import(pathToFileURL(modulePath).href)
+		// This must not be a normal import at the top of the file, see the comment in importModule.ts
+		const { importModule } = require('./importModule') as typeof import('./importModule')
+		return importModule(pathToFileURL(modulePath).href)
 	}
 }
 /**
