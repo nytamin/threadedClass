@@ -4,6 +4,7 @@ import {
 	isBrowser,
 	browserSupportsWebWorkers,
 	combineErrorStacks,
+	resolveModulePath,
 	toFilePath
 } from '../shared/lib'
 import {
@@ -265,7 +266,7 @@ export function threadedClass<T, TCtor extends new (...args: any) => T> (
 				let absPathToModule = orgModule.match(/^\./)
 					? path.resolve(toFilePath(parentCallPath), '../', orgModule)
 					: toFilePath(orgModule)
-				pathToModule = require.resolve(absPathToModule)
+				pathToModule = resolveModulePath(absPathToModule)
 
 				pathToWorker = toFilePath(thisCallPath)
 					.replace(/parent-process/, 'child-process')

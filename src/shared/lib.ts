@@ -43,6 +43,26 @@ export function toFilePath (pathOrUrl: string): string {
 	return pathOrUrl.startsWith('file://') ? fileURLToPath(pathOrUrl) : pathOrUrl
 }
 /**
+ * Resolve the full path to a module.
+ * If a .js file doesn't exist, this looks for the matching .ts file instead, same as Typescript does for imports.
+ * That makes the same path work both in compiled code, and when running the source files directly (using tsx or similar).
+ */
+export function resolveModulePath (modulePath: string): string {
+	try {
+		return require.resolve(modulePath)
+	} catch (e) {
+		const tsPath = modulePath.replace(/\.([cm]?)js$/, '.$1ts')
+		if (tsPath !== modulePath) {
+			try {
+				return require.resolve(tsPath)
+			} catch {
+				// Ignore, the original error is more useful
+			}
+		}
+		throw e
+	}
+}
+/**
  * Load a module using require(), or import() if it is an ES module which can't be loaded with require().
  * @param modulePath Absolute path to the module
  */
