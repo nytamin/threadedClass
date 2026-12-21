@@ -52,6 +52,16 @@ const story = await mrSmith.talkAboutAncientGreece() // All methods returns a Pr
 console.log(story)
 
 ```
+### NodeJS: ES modules
+`threadedClass` can be imported from ES modules, and the class to be forked can be in an ES module too.
+The path can be relative to the calling file as usual, or a `file://` URL:
+```javascript
+import { threadedClass } from 'threadedclass'
+
+const mrSmith = await threadedClass('./professor.js', 'Professor', ['maths', 'greek'])
+// or:
+const mrsSmith = await threadedClass(new URL('./professor.js', import.meta.url).href, 'Professor', ['maths', 'greek'])
+```
 ### NodeJS: Javascript example
 ```javascript
 var threadedClass = require('threadedclass').threadedClass

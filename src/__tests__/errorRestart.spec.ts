@@ -13,6 +13,9 @@ const TESTCLASS_PATH = '../../test-lib/testClassErrors.js'
 
 const DEBUG = false
 
+/** How long a child has to restart. This needs to be long enough for a thread to start on a slow (CI) machine */
+const RESTART_TIME = 500
+
 describe('threadedclass', () => {
 	const TMP_STATE_FILES: string[] = []
 	let fileCount = 0
@@ -104,7 +107,7 @@ describe('threadedclass', () => {
 		}], {
 			autoRestart: true,
 			threadUsage: 1,
-			restartTimeout: 200
+			restartTimeout: RESTART_TIME
 		})
 
 		await crashChild(threaded, onClosed, onError)
@@ -123,7 +126,7 @@ describe('threadedclass', () => {
 		} = await setupErrorClassInstance([{}], {
 			autoRestart: true,
 			threadUsage: 1,
-			restartTimeout: 200,
+			restartTimeout: RESTART_TIME,
 			killTimeout: KILL_TIMEOUT
 		})
 
@@ -145,8 +148,6 @@ describe('threadedclass', () => {
 	})
 
 	test('emit error if constructor times out on subsequent restart', async () => {
-		const RESTART_TIME = 100
-
 		const {
 			threaded,
 			onClosed,
@@ -198,8 +199,6 @@ describe('threadedclass', () => {
 	})
 
 	test('does not retry restarting instance after timeout in constructor', async () => {
-		const RESTART_TIME = 200
-
 		const {
 			threaded,
 			onError,
@@ -227,8 +226,6 @@ describe('threadedclass', () => {
 	})
 
 	test('autoRestartRetryCount=1 retries restarting instance exactly once', async () => {
-		const RESTART_TIME = 200
-
 		const {
 			threaded,
 			onWarning,
@@ -259,8 +256,6 @@ describe('threadedclass', () => {
 		expect(onWarning).toHaveBeenCalledTimes(0)
 	})
 	test('autoRestartRetryCount=3 retries restarting instance exactly three times', async () => {
-		const RESTART_TIME = 200
-
 		const {
 			threaded,
 			onWarning,
@@ -301,8 +296,6 @@ describe('threadedclass', () => {
 
 	})
 	test('autoRestartRetryCount=2 retries restarting instance after timeout in constructor', async () => {
-		const RESTART_TIME = 200
-
 		const {
 			threaded,
 			onWarning,
@@ -358,7 +351,7 @@ describe('threadedclass', () => {
 			threadUsage: 1,
 			autoRestartRetryCount: 2,
 			autoRestartRetryDelay: 500,
-			restartTimeout: 200
+			restartTimeout: RESTART_TIME
 		})
 
 		await crashChild(threaded, onClosed, onError)
@@ -370,8 +363,6 @@ describe('threadedclass', () => {
 	})
 
 	test('autoRestartRetryCount=2 retries restarting instance after timeout in constructor no more than twice', async () => {
-		const RESTART_TIME = 100
-
 		const {
 			threaded,
 			onClosed,
@@ -420,7 +411,7 @@ describe('threadedclass', () => {
 		}], {
 			autoRestart: true,
 			threadUsage: 1,
-			restartTimeout: 200
+			restartTimeout: RESTART_TIME
 		})
 
 		await crashChild(threaded, onClosed, onError)
@@ -491,7 +482,7 @@ async function setupErrorClassInstance (
 async function waitExpectMockCall (mockFcn: jest.Mock<void, any>, checkCallback?: (args: any[]) => void) {
 	if (mockFcn.mock.calls.length > 1) throw new Error(`waitExpectMockCall: ${mockFcn.name} have already been called ${mockFcn.mock.calls.length} times`)
 
-	const maxWaitTime = 1000
+	const maxWaitTime = 3000 // Needs to be longer than a retry takes (autoRestartRetryDelay + RESTART_TIME)
 
 	const step = 10
 	let i = 0

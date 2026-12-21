@@ -1,3 +1,5 @@
+import { fileURLToPath, pathToFileURL } from 'url'
+
 /**
  * Returns true if running in th browser (if not, then we're in NodeJS)
  */
@@ -31,6 +33,52 @@ export function getWorkerThreads (): typeof import('worker_threads') | null {
 		return workerThreads
 	} catch (e) {
 		return null
+	}
+}
+/**
+ * Converts file:// URLs into a normal file path. Anything else is returned as is.
+ * (Inside of ES modules, both import.meta.url and the file names in stack traces are URLs)
+ */
+export function toFilePath (pathOrUrl: string): string {
+	return pathOrUrl.startsWith('file://') ? fileURLToPath(pathOrUrl) : pathOrUrl
+}
+/**
+ * Resolve the full path to a module.
+ * If a .js file doesn't exist, this looks for the matching .ts file instead, same as Typescript does for imports.
+ * That makes the same path work both in compiled code, and when running the source files directly (using tsx or similar).
+ */
+export function resolveModulePath (modulePath: string): string {
+	try {
+		return require.resolve(modulePath)
+	} catch (e) {
+		const tsPath = modulePath.replace(/\.([cm]?)js$/, '.$1ts')
+		if (tsPath !== modulePath) {
+			try {
+				return require.resolve(tsPath)
+			} catch {
+				// Ignore, the original error is more useful
+			}
+		}
+		throw e
+	}
+}
+/**
+ * Load a module using require(), or import() if it is an ES module which can't be loaded with require().
+ * @param modulePath Absolute path to the module
+ */
+export function loadModule (modulePath: string): Promise<any> {
+	try {
+		return Promise.resolve(require(modulePath))
+	} catch (e) {
+		const code = (e as NodeJS.ErrnoException).code
+		if (
+			code !== 'ERR_REQUIRE_ESM' && // Node.js version without support for require() of ES modules
+			code !== 'ERR_REQUIRE_ASYNC_MODULE' // The ES module uses top-level await
+		) throw e
+
+		// This must not be a normal import at the top of the file, see the comment in importModule.ts
+		const { importModule } = require('./importModule') as typeof import('./importModule')
+		return importModule(pathToFileURL(modulePath).href)
 	}
 }
 /**

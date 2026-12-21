@@ -4,10 +4,12 @@ import {
 	nodeSupportsWorkerThreads,
 	getWorkerThreads,
 	stripStack,
-	combineErrorStacks
+	combineErrorStacks,
+	resolveModulePath
 } from '../shared/lib'
 import { ThreadedClassManager } from '..'
 import { ThreadMode, RegisterExitHandlers } from '../parent-process/manager'
+import { join } from 'path'
 import { cbError } from './lib/errorCallbacks'
 
 describe('lib', () => {
@@ -127,5 +129,18 @@ describe('lib', () => {
 
 		expect(stack).toMatch(/TestError in callback 123/)
 		expect(stack).toMatch(/errorCallbacks.ts/)
+	})
+
+	test('resolveModulePath', () => {
+		const shared = join(__dirname, '../shared')
+		const testLib = join(__dirname, '../../test-lib')
+
+		// Only exists as a .ts file:
+		expect(resolveModulePath(join(shared, 'lib.js'))).toBe(join(shared, 'lib.ts'))
+		expect(resolveModulePath(join(shared, 'lib'))).toBe(join(shared, 'lib.ts'))
+		// Exists as both .js and .ts:
+		expect(resolveModulePath(join(testLib, 'house.js'))).toBe(join(testLib, 'house.js'))
+		// Doesn't exist at all, the error should be about the requested path:
+		expect(() => resolveModulePath(join(shared, 'missing.js'))).toThrow(/missing\.js/)
 	})
 })
